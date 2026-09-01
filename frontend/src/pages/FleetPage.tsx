@@ -112,10 +112,11 @@ export const FleetPage: React.FC = () => {
             <tr>
               <th className="py-3 px-4">AMR Unit</th>
               <th className="py-3 px-4">Status</th>
+              <th className="py-3 px-4">Zone / AP</th>
+              <th className="py-3 px-4">Active Edge</th>
               <th className="py-3 px-4">Battery</th>
               <th className="py-3 px-4">Speed</th>
               <th className="py-3 px-4">Load</th>
-              <th className="py-3 px-4">Position</th>
               <th className="py-3 px-4">Current Activity</th>
               <th className="py-3 px-4 text-right">Actions</th>
             </tr>
@@ -130,12 +131,26 @@ export const FleetPage: React.FC = () => {
                       style={{ backgroundColor: robot.color }}
                     />
                     <span className="font-bold text-slate-200">{robot.robot_id}</span>
+                    {robot.is_hardware && (
+                      <span className="px-1.5 py-0.5 rounded bg-amber-950/80 border border-amber-600 text-amber-300 font-mono text-[9px] font-bold">
+                        ★ PI
+                      </span>
+                    )}
                   </div>
                 </td>
                 <td className="py-3 px-4">{getStatusBadge(robot.status)}</td>
                 <td className="py-3 px-4">
+                  <div className="flex items-center gap-1.5">
+                    <span className="font-bold text-blue-400">{robot.zone_id || 'ZONE-A'}</span>
+                    <span className="text-[10px] text-slate-500 font-mono">({robot.transmitter_id || 'TX-A'})</span>
+                  </div>
+                </td>
+                <td className="py-3 px-4 text-slate-300 font-mono text-[11px] max-w-[130px] truncate" title={robot.current_edge || 'Stationary'}>
+                  {robot.current_edge || <span className="text-slate-500 italic">Stationary</span>}
+                </td>
+                <td className="py-3 px-4">
                   <div className="flex items-center gap-2">
-                    <div className="w-16 bg-slate-800 h-2 rounded-full overflow-hidden">
+                    <div className="w-14 bg-slate-800 h-2 rounded-full overflow-hidden">
                       <div
                         className={`h-full rounded-full ${
                           robot.battery < 25 ? 'bg-rose-500' : robot.battery < 50 ? 'bg-amber-500' : 'bg-emerald-500'
@@ -150,7 +165,6 @@ export const FleetPage: React.FC = () => {
                 </td>
                 <td className="py-3 px-4 font-semibold text-slate-300">{robot.velocity.toFixed(2)} m/s</td>
                 <td className="py-3 px-4 text-slate-300">{robot.load_kg.toFixed(0)} kg</td>
-                <td className="py-3 px-4 text-slate-400">({robot.position.x.toFixed(1)}, {robot.position.y.toFixed(1)})</td>
                 <td className="py-3 px-4 max-w-xs truncate text-slate-300" title={robot.last_action}>
                   {robot.last_action}
                 </td>

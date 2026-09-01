@@ -63,6 +63,12 @@ class AMRRobot:
         self.deadlock_timer = 0.0
         self.last_progress_pos = (self.x, self.y)
 
+        # Spatial Zone & Transmitter Association
+        self.is_hardware: bool = (robot_id == "AMR-01")
+        self.zone_id: str = "ZONE-A"
+        self.transmitter_id: str = "TX-A"
+        self._update_spatial_state()
+
         # Telemetry
         self.odometer_m = 0.0
         self.wait_time_total = 0.0
@@ -73,6 +79,20 @@ class AMRRobot:
         # Intent
         self.intent: Optional[MovementIntent] = None
         self._update_intent(sim_time=0.0)
+
+    def _update_spatial_state(self):
+        if self.x <= 7.5:
+            self.zone_id = "ZONE-A"
+            self.transmitter_id = "TX-A"
+        elif self.x <= 13.5:
+            self.zone_id = "ZONE-B"
+            self.transmitter_id = "TX-B"
+        elif self.x <= 19.5:
+            self.zone_id = "ZONE-C"
+            self.transmitter_id = "TX-C"
+        else:
+            self.zone_id = "ZONE-D"
+            self.transmitter_id = "TX-D"
 
     def set_route(self, path_nodes: List[str], sim_time: float, task_priority: TaskPriority = TaskPriority.NORMAL):
         if not path_nodes:
@@ -221,7 +241,16 @@ class AMRRobot:
             self.odometer_m += step_dist * 1.5  # 1 grid unit ~ 1.5m
             self.battery = max(0.0, self.battery - (0.02 * dt * (1.0 + self.load_kg / 500.0)))
 
+        # Update dynamic spatial zone and transmitter association
+        self._update_spatial_state()
+
     def to_state_model(self) -> RobotState:
+        curr_edge = None
+        if self.status in [RobotStatus.MOVING, RobotStatus.WAITING, RobotStatus.REROUTING] and self.path_nodes and self.current_waypoint_index < len(self.path_nodes):
+            tgt_nid = self.path_nodes[self.current_waypoint_index]
+            from_nid = self.current_node if self.current_node != tgt_nid else (self.path_nodes[self.current_waypoint_index - 1] if self.current_waypoint_index > 0 else self.current_node)
+            curr_edge = f"{from_nid} -> {tgt_nid}" if from_nid != tgt_nid else f"Approaching {tgt_nid}"
+
         return RobotState(
             robot_id=self.robot_id,
             position=Position(x=round(self.x, 2), y=round(self.y, 2)),
@@ -242,5 +271,9 @@ class AMRRobot:
             odometer_m=round(self.odometer_m, 1),
             wait_time_total=round(self.wait_time_total, 1),
             last_action=self.last_action,
-            color=self.color
+            color=self.color,
+            zone_id=self.zone_id,
+            current_edge=curr_edge,
+            transmitter_id=self.transmitter_id,
+            is_hardware=self.is_hardware
         )

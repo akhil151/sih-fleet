@@ -1,7 +1,7 @@
 import math
 import uuid
 from typing import Dict, List, Optional, Tuple
-from backend.models.schemas import Task, TaskStatus, TaskPriority, RobotStatus, CoordinationEvent
+from backend.models.schemas import Task, TaskStatus, TaskPriority, RobotStatus, CoordinationEvent, CandidateBid
 from backend.simulation.robot import AMRRobot
 from backend.simulation.warehouse import WarehouseMap
 
@@ -26,6 +26,7 @@ class TaskAllocator:
         events: List[CoordinationEvent] = []
         best_bid = float('inf')
         winner_id = None
+        candidate_bids: List[CandidateBid] = []
 
         task_src_pos = self.warehouse.get_node_position(task.source_node)
 
@@ -45,18 +46,34 @@ class TaskAllocator:
 
             bid = dist + battery_penalty + load_factor
 
+            candidate_bids.append(CandidateBid(
+                robot_id=r_id,
+                bid_score=round(bid, 1),
+                distance=round(dist, 1),
+                battery_penalty=round(battery_penalty, 1),
+                load_factor=round(load_factor, 1),
+                is_winner=False
+            ))
+
             if bid < best_bid:
                 best_bid = bid
                 winner_id = r_id
 
         if winner_id:
+            for cb in candidate_bids:
+                if cb.robot_id == winner_id:
+                    cb.is_winner = True
+
+            winning_robot = robots[winner_id]
             events.append(CoordinationEvent(
                 id=str(uuid.uuid4()),
                 timestamp=sim_time,
                 robot_id=winner_id,
                 event_type="TASK_AUCTION_WON",
                 message=f"Won bid for {task.id} (score: {best_bid:.1f}) to pick at {task.source_node}",
-                node_id=task.source_node
+                node_id=task.source_node,
+                zone_id=winning_robot.zone_id,
+                candidate_bids=candidate_bids
             ))
             return winner_id, events
 

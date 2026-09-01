@@ -80,6 +80,35 @@ class ShelfBay(BaseModel):
     zone: str
 
 
+class ZoneDefinition(BaseModel):
+    id: str  # 'ZONE-A', 'ZONE-B', 'ZONE-C', 'ZONE-D'
+    name: str  # 'Zone A (Fast Pick)', etc.
+    color: str  # hex color
+    x_min: int
+    x_max: int
+    y_min: int = 0
+    y_max: int = 17
+    transmitter_id: str  # 'TX-A', 'TX-B', 'TX-C', 'TX-D'
+
+
+class TransmitterNode(BaseModel):
+    id: str  # 'TX-A', 'TX-B', 'TX-C', 'TX-D'
+    zone_id: str  # 'ZONE-A', 'ZONE-B', 'ZONE-C', 'ZONE-D'
+    position: Position
+    coverage_radius: float = 6.5
+    channel: str = "5.8 GHz RF Mesh"
+    status: str = "ACTIVE"  # 'ACTIVE', 'DEGRADED'
+
+
+class CandidateBid(BaseModel):
+    robot_id: str
+    bid_score: float
+    distance: float
+    battery_penalty: float
+    load_factor: float
+    is_winner: bool = False
+
+
 class Task(BaseModel):
     id: str
     title: str
@@ -128,6 +157,10 @@ class RobotState(BaseModel):
     wait_time_total: float = 0.0
     last_action: str = "Awaiting dispatch"
     color: str = "#3b82f6"
+    zone_id: str = "ZONE-A"
+    current_edge: Optional[str] = None
+    transmitter_id: str = "TX-A"
+    is_hardware: bool = False
 
 
 class Incident(BaseModel):
@@ -147,9 +180,11 @@ class CoordinationEvent(BaseModel):
     timestamp: float
     robot_id: str
     peer_robot_id: Optional[str] = None
-    event_type: str  # 'INTENT_BROADCAST', 'OVERLAP_DETECTED', 'NEGOTIATION_INITIATED', 'PRIORITY_GRANTED', 'YIELD_DECELERATE', 'REROUTE_COMPUTED', 'DEADLOCK_RESOLVED', 'TASK_AUCTION_WON', 'HEARTBEAT_TIMEOUT'
+    event_type: str  # 'INTENT_BROADCAST', 'OVERLAP_DETECTED', 'NEGOTIATION_INITIATED', 'PRIORITY_GRANTED', 'YIELD_DECELERATE', 'REROUTE_COMPUTED', 'DEADLOCK_RESOLVED', 'TASK_AUCTION_WON', 'HEARTBEAT_TIMEOUT', 'ZONE_TRANSITION'
     message: str
     node_id: Optional[str] = None
+    zone_id: Optional[str] = None
+    candidate_bids: List[CandidateBid] = Field(default_factory=list)
 
 
 class FleetMetrics(BaseModel):
@@ -183,6 +218,8 @@ class WarehouseLayout(BaseModel):
     docks: List[str]
     charging_stations: List[str]
     blocked_nodes: List[str] = Field(default_factory=list)
+    zones: List[ZoneDefinition] = Field(default_factory=list)
+    transmitters: List[TransmitterNode] = Field(default_factory=list)
 
 
 class SimulationState(BaseModel):

@@ -145,13 +145,16 @@ class FleetSimulationEngine:
         self.sim_time_s += dt
         self.tick_count += 1
 
-        # 1. Update Robot Network Status based on global network health
+        # 1. Update Robot Network Status and Transmitters based on global network health
         for robot in self.robots.values():
             robot.network_state = self.network_health
             if self.network_health == NetworkStatus.DEGRADED:
                 # Random packet jitter
                 if random.random() < 0.1:
                     robot.packets_rx += 1
+
+        for tx in self.warehouse.transmitters:
+            tx.status = "DEGRADED" if self.network_health == NetworkStatus.DEGRADED else "ACTIVE"
 
         # 2. Synchronize Movement Intents across fleet
         for robot in self.robots.values():

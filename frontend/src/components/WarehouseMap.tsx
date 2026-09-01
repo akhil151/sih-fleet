@@ -7,6 +7,8 @@ export const WarehouseMap: React.FC = () => {
 
   const [showPaths, setShowPaths] = useState(true);
   const [showIntent, setShowIntent] = useState(true);
+  const [showZones, setShowZones] = useState(true);
+  const [showTransmitters, setShowTransmitters] = useState(true);
   const [showNodeLabels, setShowNodeLabels] = useState(false);
   const [showHeatmap, setShowHeatmap] = useState(false);
   const [zoomLevel, setZoomLevel] = useState(1);
@@ -54,9 +56,25 @@ export const WarehouseMap: React.FC = () => {
           LAYERS:
         </span>
         <button
+          onClick={() => setShowZones(!showZones)}
+          className={`px-2 py-0.5 rounded text-[11px] font-mono transition-colors ${
+            showZones ? 'bg-blue-600/30 text-blue-300 border border-blue-500/40 font-bold' : 'text-slate-400 hover:text-slate-200'
+          }`}
+        >
+          Zones
+        </button>
+        <button
+          onClick={() => setShowTransmitters(!showTransmitters)}
+          className={`px-2 py-0.5 rounded text-[11px] font-mono transition-colors ${
+            showTransmitters ? 'bg-cyan-600/30 text-cyan-300 border border-cyan-500/40 font-bold' : 'text-slate-400 hover:text-slate-200'
+          }`}
+        >
+          Transmitters
+        </button>
+        <button
           onClick={() => setShowPaths(!showPaths)}
           className={`px-2 py-0.5 rounded text-[11px] font-mono transition-colors ${
-            showPaths ? 'bg-blue-600/30 text-blue-300 border border-blue-500/40' : 'text-slate-400 hover:text-slate-200'
+            showPaths ? 'bg-blue-600/30 text-blue-300 border border-blue-500/40 font-bold' : 'text-slate-400 hover:text-slate-200'
           }`}
         >
           Paths
@@ -64,26 +82,18 @@ export const WarehouseMap: React.FC = () => {
         <button
           onClick={() => setShowIntent(!showIntent)}
           className={`px-2 py-0.5 rounded text-[11px] font-mono transition-colors ${
-            showIntent ? 'bg-emerald-600/30 text-emerald-300 border border-emerald-500/40' : 'text-slate-400 hover:text-slate-200'
+            showIntent ? 'bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 font-bold' : 'text-slate-400 hover:text-slate-200'
           }`}
         >
-          Intent Vectors
+          Intent
         </button>
         <button
           onClick={() => setShowNodeLabels(!showNodeLabels)}
           className={`px-2 py-0.5 rounded text-[11px] font-mono transition-colors ${
-            showNodeLabels ? 'bg-purple-600/30 text-purple-300 border border-purple-500/40' : 'text-slate-400 hover:text-slate-200'
+            showNodeLabels ? 'bg-purple-600/30 text-purple-300 border border-purple-500/40 font-bold' : 'text-slate-400 hover:text-slate-200'
           }`}
         >
           Node IDs
-        </button>
-        <button
-          onClick={() => setShowHeatmap(!showHeatmap)}
-          className={`px-2 py-0.5 rounded text-[11px] font-mono transition-colors ${
-            showHeatmap ? 'bg-amber-600/30 text-amber-300 border border-amber-500/40' : 'text-slate-400 hover:text-slate-200'
-          }`}
-        >
-          Heatmap
         </button>
       </div>
 
@@ -151,6 +161,119 @@ export const WarehouseMap: React.FC = () => {
             {/* Grid Floor */}
             <rect width={svgWidth} height={svgHeight} fill="#090d16" />
             <rect width={svgWidth} height={svgHeight} fill="url(#warehouse-grid)" />
+
+            {/* Spatial Zones Layer (Floor Regions & Boundary Labels) */}
+            {showZones && layout.zones && layout.zones.length > 0 && (
+              <g className="zones-layer">
+                {layout.zones.map((zone) => {
+                  const x = zone.x_min * CELL_SIZE;
+                  const y = zone.y_min * CELL_SIZE;
+                  const w = (zone.x_max - zone.x_min + 1) * CELL_SIZE;
+                  const h = (zone.y_max - zone.y_min + 1) * CELL_SIZE;
+                  return (
+                    <g key={zone.id}>
+                      <rect
+                        x={x}
+                        y={y}
+                        width={w}
+                        height={h}
+                        fill={zone.color}
+                        fillOpacity="0.035"
+                        stroke={zone.color}
+                        strokeWidth="1"
+                        strokeDasharray="6 4"
+                        strokeOpacity="0.25"
+                      />
+                      <rect
+                        x={x + 8}
+                        y={y + 6}
+                        width={w - 16}
+                        height={16}
+                        rx="3"
+                        fill="#020617"
+                        fillOpacity="0.75"
+                        stroke={zone.color}
+                        strokeWidth="0.5"
+                        strokeOpacity="0.4"
+                      />
+                      <text
+                        x={x + w / 2}
+                        y={y + 17}
+                        fill={zone.color}
+                        fontSize="8.5"
+                        fontFamily="monospace"
+                        fontWeight="bold"
+                        textAnchor="middle"
+                        letterSpacing="1"
+                      >
+                        {zone.name.toUpperCase()}
+                      </text>
+                    </g>
+                  );
+                })}
+              </g>
+            )}
+
+            {/* Zone Transmitters Layer (Local RF Communication Access Points) */}
+            {showTransmitters && layout.transmitters && layout.transmitters.length > 0 && (
+              <g className="transmitters-layer">
+                {layout.transmitters.map((tx) => {
+                  const pos = toPx(tx.position.x, tx.position.y);
+                  const isDegraded = tx.status === 'DEGRADED';
+                  const txColor = isDegraded ? '#ef4444' : '#06b6d4';
+                  return (
+                    <g key={tx.id} transform={`translate(${pos.x}, ${pos.y})`}>
+                      {/* Transmitter Coverage Radius Circle */}
+                      <circle
+                        r={tx.coverage_radius * CELL_SIZE}
+                        fill={txColor}
+                        fillOpacity="0.02"
+                        stroke={txColor}
+                        strokeWidth="1"
+                        strokeDasharray="4 4"
+                        strokeOpacity="0.2"
+                      />
+                      {/* Transmitter Mast Icon */}
+                      <circle
+                        r="14"
+                        fill="#090d16"
+                        stroke={txColor}
+                        strokeWidth="1.5"
+                        strokeOpacity="0.8"
+                      />
+                      <circle
+                        r="4"
+                        fill={txColor}
+                        className={isDegraded ? 'animate-ping' : 'animate-pulse'}
+                        fillOpacity="0.8"
+                      />
+                      {/* ID Badge */}
+                      <rect
+                        x="-18"
+                        y="-26"
+                        width="36"
+                        height="11"
+                        rx="2"
+                        fill="#020617"
+                        stroke={txColor}
+                        strokeWidth="0.75"
+                      />
+                      <text
+                        x="0"
+                        y="-18"
+                        fill={isDegraded ? '#fca5a5' : '#a5f3fc'}
+                        fontSize="7"
+                        fontFamily="monospace"
+                        fontWeight="bold"
+                        textAnchor="middle"
+                      >
+                        📡 {tx.id}
+                      </text>
+                    </g>
+                  );
+                })}
+              </g>
+            )}
 
             {/* Navigable Edges (Corridors / Highways) */}
             <g className="edges-layer">
@@ -440,6 +563,19 @@ export const WarehouseMap: React.FC = () => {
                       />
                     )}
 
+                    {/* Physical Hardware AMR Special Halo */}
+                    {robot.is_hardware && (
+                      <circle
+                        r="23"
+                        fill="none"
+                        stroke="#f59e0b"
+                        strokeWidth="1.5"
+                        strokeDasharray="4 2"
+                        className="animate-spin"
+                        opacity="0.85"
+                      />
+                    )}
+
                     {/* Status Halo */}
                     <circle
                       r="15"
@@ -459,13 +595,13 @@ export const WarehouseMap: React.FC = () => {
                         height="16"
                         rx="3"
                         fill="#0f172a"
-                        stroke={robot.color}
+                        stroke={robot.is_hardware ? '#f59e0b' : robot.color}
                         strokeWidth="2"
                       />
                       {/* Directional Nose Indicator */}
                       <polygon
                         points="10,0 6,-4 6,4"
-                        fill={robot.color}
+                        fill={robot.is_hardware ? '#f59e0b' : robot.color}
                       />
                       {/* Carried Cargo Payload */}
                       {robot.load_kg > 0 && (
@@ -481,6 +617,33 @@ export const WarehouseMap: React.FC = () => {
                       )}
                     </g>
 
+                    {/* Physical Pi Marker Tag */}
+                    {robot.is_hardware && (
+                      <g>
+                        <rect
+                          x="-21"
+                          y="-28"
+                          width="42"
+                          height="8.5"
+                          rx="2"
+                          fill="#451a03"
+                          stroke="#f59e0b"
+                          strokeWidth="0.75"
+                        />
+                        <text
+                          x="0"
+                          y="-21.5"
+                          fill="#fef3c7"
+                          fontSize="5.5"
+                          fontFamily="monospace"
+                          fontWeight="bold"
+                          textAnchor="middle"
+                        >
+                          ★ PHYSICAL PI
+                        </text>
+                      </g>
+                    )}
+
                     {/* Robot ID Badge */}
                     <rect
                       x="-14"
@@ -489,7 +652,7 @@ export const WarehouseMap: React.FC = () => {
                       height="9"
                       rx="2"
                       fill="#020617"
-                      stroke="#1e293b"
+                      stroke={robot.is_hardware ? '#f59e0b' : '#1e293b'}
                       strokeWidth="0.75"
                     />
                     <text

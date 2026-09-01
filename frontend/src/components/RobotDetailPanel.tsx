@@ -35,7 +35,11 @@ export const RobotDetailPanel: React.FC = () => {
     packets_rx,
     intent,
     color,
-    path_nodes
+    path_nodes,
+    zone_id,
+    current_edge,
+    transmitter_id,
+    is_hardware
   } = selectedRobot;
 
   const getStatusBadge = (st: string) => {
@@ -80,8 +84,17 @@ export const RobotDetailPanel: React.FC = () => {
               style={{ backgroundColor: color }}
             />
             <div>
-              <h2 className="font-mono text-base font-bold text-slate-100">{robot_id}</h2>
-              <span className="text-[10px] text-slate-400 font-mono">Autonomous Mobile Robot</span>
+              <div className="flex items-center gap-1.5">
+                <h2 className="font-mono text-base font-bold text-slate-100">{robot_id}</h2>
+                {is_hardware && (
+                  <span className="px-1.5 py-0.5 rounded bg-amber-950 border border-amber-600 text-amber-300 font-mono text-[9px] font-bold">
+                    ★ PI
+                  </span>
+                )}
+              </div>
+              <span className="text-[10px] text-slate-400 font-mono">
+                {is_hardware ? 'Physical Edge Robot (Raspberry Pi)' : 'Autonomous Simulated AMR'}
+              </span>
             </div>
           </div>
           <div>{getStatusBadge(status)}</div>
@@ -94,6 +107,28 @@ export const RobotDetailPanel: React.FC = () => {
           </div>
           <div className="text-xs text-slate-200 font-medium leading-relaxed">
             {last_action}
+          </div>
+        </div>
+
+        {/* Spatial Zone & Transmitter Context Bar */}
+        <div className="bg-slate-900/60 border border-slate-800/80 rounded p-2.5 space-y-1.5 font-mono text-[11px]">
+          <div className="flex justify-between items-center">
+            <span className="text-slate-400">Spatial Zone:</span>
+            <span className="font-bold text-blue-400 bg-blue-950/60 px-2 py-0.5 rounded border border-blue-800/60">
+              {zone_id || 'ZONE-A'}
+            </span>
+          </div>
+          <div className="flex justify-between items-center">
+            <span className="text-slate-400">Active Edge:</span>
+            <span className="text-slate-200 font-medium truncate max-w-[150px]">
+              {current_edge || 'Stationary'}
+            </span>
+          </div>
+          <div className="flex justify-between items-center">
+            <span className="text-slate-400">Access Point:</span>
+            <span className="text-cyan-300 font-medium">
+              📡 {transmitter_id || 'TX-A'} (5.8 GHz)
+            </span>
           </div>
         </div>
 

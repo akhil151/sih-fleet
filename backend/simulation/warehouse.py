@@ -1,7 +1,7 @@
 import math
 import heapq
 from typing import Dict, List, Optional, Tuple, Set
-from backend.models.schemas import GridNode, GridEdge, ShelfBay, WarehouseLayout, Position
+from backend.models.schemas import GridNode, GridEdge, ShelfBay, WarehouseLayout, Position, ZoneDefinition, TransmitterNode
 
 
 class WarehouseMap:
@@ -12,6 +12,8 @@ class WarehouseMap:
         self.edges: Dict[str, List[str]] = {}
         self.edge_weights: Dict[Tuple[str, str], float] = {}
         self.shelves: List[ShelfBay] = []
+        self.zones: List[ZoneDefinition] = []
+        self.transmitters: List[TransmitterNode] = []
         self.docks: List[str] = []
         self.charging_stations: List[str] = []
         self.blocked_nodes: Set[str] = set()
@@ -70,6 +72,22 @@ class WarehouseMap:
         ]
         for s_id, x1, y1, x2, y2, label, zone in shelf_blocks:
             self.shelves.append(ShelfBay(id=s_id, x1=x1, y1=y1, x2=x2, y2=y2, label=label, zone=zone))
+
+        # 4b. Define Spatial Zones (Logical & visual partitioning)
+        self.zones = [
+            ZoneDefinition(id="ZONE-A", name="Zone A (Fast Pick & Inbound)", color="#3b82f6", x_min=0, x_max=7, y_min=0, y_max=17, transmitter_id="TX-A"),
+            ZoneDefinition(id="ZONE-B", name="Zone B (Standard Storage)", color="#10b981", x_min=8, x_max=13, y_min=0, y_max=17, transmitter_id="TX-B"),
+            ZoneDefinition(id="ZONE-C", name="Zone C (High Density)", color="#8b5cf6", x_min=14, x_max=19, y_min=0, y_max=17, transmitter_id="TX-C"),
+            ZoneDefinition(id="ZONE-D", name="Zone D (Palletized & Charging)", color="#f59e0b", x_min=20, x_max=25, y_min=0, y_max=17, transmitter_id="TX-D"),
+        ]
+
+        # 4c. Define Zone Transmitters (Local RF communication access points)
+        self.transmitters = [
+            TransmitterNode(id="TX-A", zone_id="ZONE-A", position=Position(x=3.5, y=8.0), coverage_radius=6.5, channel="5.8 GHz Mesh Ch 1", status="ACTIVE"),
+            TransmitterNode(id="TX-B", zone_id="ZONE-B", position=Position(x=10.5, y=8.0), coverage_radius=6.5, channel="5.8 GHz Mesh Ch 2", status="ACTIVE"),
+            TransmitterNode(id="TX-C", zone_id="ZONE-C", position=Position(x=16.5, y=8.0), coverage_radius=6.5, channel="5.8 GHz Mesh Ch 3", status="ACTIVE"),
+            TransmitterNode(id="TX-D", zone_id="ZONE-D", position=Position(x=22.5, y=8.0), coverage_radius=6.5, channel="5.8 GHz Mesh Ch 4", status="ACTIVE"),
+        ]
 
         # 5. Define Grid Navigation Nodes (Highways, Cross-Aisles, Intersections)
         # Navigable X columns: 3 (West Highway), 5, 8, 12, 16, 20, 23 (East Highway)
@@ -289,6 +307,8 @@ class WarehouseMap:
             nodes=list(self.nodes.values()),
             edges=edges_list,
             shelves=self.shelves,
+            zones=self.zones,
+            transmitters=self.transmitters,
             docks=self.docks,
             charging_stations=self.charging_stations,
             blocked_nodes=list(self.blocked_nodes)

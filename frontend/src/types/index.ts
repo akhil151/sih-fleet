@@ -37,6 +37,35 @@ export interface ShelfBay {
   zone: string;
 }
 
+export interface ZoneDefinition {
+  id: string;
+  name: string;
+  color: string;
+  x_min: number;
+  x_max: number;
+  y_min: number;
+  y_max: number;
+  transmitter_id: string;
+}
+
+export interface TransmitterNode {
+  id: string;
+  zone_id: string;
+  position: Position;
+  coverage_radius: number;
+  channel: string;
+  status: 'ACTIVE' | 'DEGRADED';
+}
+
+export interface CandidateBid {
+  robot_id: string;
+  bid_score: number;
+  distance: number;
+  battery_penalty: number;
+  load_factor: number;
+  is_winner: boolean;
+}
+
 export interface Task {
   id: string;
   title: string;
@@ -85,6 +114,10 @@ export interface RobotState {
   wait_time_total: number;
   last_action: string;
   color: string;
+  zone_id?: string;
+  current_edge?: string | null;
+  transmitter_id?: string;
+  is_hardware?: boolean;
 }
 
 export interface Incident {
@@ -104,9 +137,11 @@ export interface CoordinationEvent {
   timestamp: number;
   robot_id: string;
   peer_robot_id: string | null;
-  event_type: 'INTENT_BROADCAST' | 'OVERLAP_DETECTED' | 'NEGOTIATION_INITIATED' | 'PRIORITY_GRANTED' | 'YIELD_DECELERATE' | 'REROUTE_COMPUTED' | 'DEADLOCK_RESOLVED' | 'TASK_AUCTION_WON' | 'HEARTBEAT_TIMEOUT';
+  event_type: 'INTENT_BROADCAST' | 'OVERLAP_DETECTED' | 'NEGOTIATION_INITIATED' | 'PRIORITY_GRANTED' | 'YIELD_DECELERATE' | 'REROUTE_COMPUTED' | 'DEADLOCK_RESOLVED' | 'TASK_AUCTION_WON' | 'HEARTBEAT_TIMEOUT' | 'ZONE_TRANSITION';
   message: string;
   node_id: string | null;
+  zone_id?: string | null;
+  candidate_bids?: CandidateBid[];
 }
 
 export interface FleetMetrics {
@@ -140,6 +175,8 @@ export interface WarehouseLayout {
   docks: string[];
   charging_stations: string[];
   blocked_nodes: string[];
+  zones?: ZoneDefinition[];
+  transmitters?: TransmitterNode[];
 }
 
 export interface SimulationState {
