@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { useSimulation } from '../context/SimulationContext';
 import { 
   Bot, Battery, Gauge, Package, Compass, 
@@ -92,9 +93,17 @@ export const RobotDetailPanel: React.FC = () => {
                   </span>
                 )}
               </div>
-              <span className="text-[10px] text-slate-400 font-mono">
-                {is_hardware ? 'Physical Edge Robot (Raspberry Pi)' : 'Autonomous Simulated AMR'}
-              </span>
+              <div className="flex items-center gap-2 mt-0.5">
+                <span className="text-[10px] text-slate-400 font-mono">
+                  {is_hardware ? 'Physical Edge Robot (Raspberry Pi)' : 'Autonomous Simulated AMR'}
+                </span>
+                <Link
+                  to={`/edge?amr=${robot_id}`}
+                  className="text-[9px] font-mono text-blue-400 hover:text-blue-300 underline font-semibold"
+                >
+                  View Edge Intel →
+                </Link>
+              </div>
             </div>
           </div>
           <div>{getStatusBadge(status)}</div>

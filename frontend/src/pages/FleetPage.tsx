@@ -180,6 +180,15 @@ export const FleetPage: React.FC = () => {
                     >
                       Inspect
                     </button>
+                    <button
+                      onClick={() => {
+                        navigate(`/edge?amr=${robot.robot_id}`);
+                      }}
+                      className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-blue-300 border border-slate-700 text-[10px] transition-colors"
+                      title="View onboard edge telemetry"
+                    >
+                      Edge
+                    </button>
                     {robot.status === 'ERROR' ? (
                       <button
                         onClick={() => sendRobotCmd(robot.robot_id, 'recover')}

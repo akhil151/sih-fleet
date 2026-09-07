@@ -10,9 +10,11 @@ import {
   Cpu
 } from 'lucide-react';
 import { useSimulation } from '../context/SimulationContext';
+import { useEdge } from '../context/EdgeContext';
 
 export const Sidebar: React.FC = () => {
   const { state } = useSimulation();
+  const { bridgeStatus } = useEdge();
 
   const navItems = [
     { to: '/', label: 'Overview', icon: LayoutDashboard, badge: null },
@@ -21,6 +23,7 @@ export const Sidebar: React.FC = () => {
     { to: '/simulation', label: 'Simulation', icon: SlidersHorizontal, badge: null },
     { to: '/incidents', label: 'Incidents', icon: AlertOctagon, badge: state?.incidents.filter(i => i.status === 'ACTIVE').length || null, alert: true },
     { to: '/analytics', label: 'Analytics', icon: BarChart3, badge: null },
+    { to: '/edge', label: 'Pi Edge Intel', icon: Cpu, badge: bridgeStatus === 'ONLINE' ? 'ONLINE' : 'OFFLINE', alert: bridgeStatus !== 'ONLINE' },
   ];
 
   return (
